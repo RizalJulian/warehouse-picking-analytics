@@ -150,7 +150,6 @@ activemq-data/
 *.sage.py
 
 # Environments
-.env
 .envrc
 .venv
 env/
@@ -234,3 +233,21 @@ data/processed/*
 secrets.*
 *.key
 *.pem
+
+# Izinkan template .env tanpa password asli (opsional)
+!.env.example
+
+# File database / kolom besar di luar folder data/
+*.db
+*.sqlite
+*.parquet
+*.duckdb
+
+# File sementara Excel & sistem operasi
+~$*.xlsx
+~$*.xls
+~$*.csv
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
