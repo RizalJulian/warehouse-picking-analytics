@@ -1,9 +1,10 @@
 # Project Brief: Warehouse Picking & Slotting Analytics
 
+> Studi kasus portfolio dengan dataset publik; persona bersifat simulasi dan tidak berafiliasi dengan perusahaan pemilik data.
+
 - **Peran:** Data Analyst — Rizal Julian Faisal
 - **Pengguna Utama:** Warehouse Manager
 - **Pengguna Pendukung:** Supervisor Picking, Inventory Planner
-- **Target Pengerjaan:** 4 Januari – 14 Februari 2027 (±72 jam kerja / 6 minggu)
 - **Tools Inti:** PostgreSQL + DBeaver, Python, Microsoft Excel, Power BI Desktop (PBIP), Git & GitHub
 
 ---
@@ -22,7 +23,7 @@ Alur operasional utama yang dianalisis:
 
 `Order masuk → WMS membentuk wave → Picking → Staging → Kirim`
 
-*(Sisipkan gambar diagram alur versi draw.io di bagian ini setelah selesai dibuat.)*
+![Diagram Alur Warehouse Picking](images/workflow-picking.jpeg)
 
 ---
 
@@ -30,19 +31,24 @@ Alur operasional utama yang dianalisis:
 
 | Kode | Pertanyaan Bisnis | KPI & Cara Hitung | Keputusan Bisnis yang Didukung |
 | :--- | :--- | :--- | :--- |
-| **P1** | Bagaimana pola order (per bulan & hari, SKU dan unit per order)? | Jumlah order unik; total unit; total unit ÷ order; rata-rata SKU unik per order | Mengatur jadwal shift dan kapasitas picking pada periode sibuk |
-| **P2** | Produk mana yang paling sering diambil, dan seberapa terkonsentrasi permintaannya? | Kelas ABC berdasarkan frekuensi pick kumulatif (A: ≤80%, B: 80–95%, C: >95%) | Menentukan prioritas produk yang perlu ditempatkan dekat titik I/O |
-| **P3** | Seberapa merata beban antar wave dan operator? | Unit, SKU unik, dan lokasi unik per wave; porsi beban operator (unit operator ÷ total unit) | Menyeimbangkan pembagian wave dan beban kerja harian (deskriptif, bukan penilaian kinerja) |
-| **P4** | Lorong dan level rak mana yang menjadi hotspot? | Total unit pick per lorong dan per level rak | Mengurangi kepadatan lorong dan mengevaluasi level ambil |
-| **P5** | Apakah produk kelas A berada dekat titik keluar-masuk (I/O)? | Jarak proxy ke I/O: `|x − x I/O| + |y − y I/O|` per kelas ABC | Menilai efisiensi tata letak produk saat ini |
+| **P1** | Bagaimana pola order (per bulan & hari, SKU dan unit per order)? | Jumlah order unik; total unit; total unit ÷ order; rata-rata Reference unik per order | Merencanakan kapasitas picking pada hari/bulan dengan order tertinggi (berdasarkan tanggal order dibuat) |
+| **P2** | Produk mana yang paling sering diambil, dan seberapa terkonsentrasi permintaannya? | Kelas ABC dari kumulatif baris order per Reference (A: ≤80%, B: 80–95%, C: >95%); unit dilaporkan terpisah | Menentukan prioritas produk yang perlu ditempatkan dekat titik I/O |
+| **P3** | Seberapa merata beban antar wave dan operator? | Unit, Reference unik, dan lokasi unik per wave; porsi beban operator (unit operator ÷ total unit) | Menyeimbangkan pembagian wave dan beban kerja (deskriptif, bukan penilaian kinerja) |
+| **P4** | Lorong dan level rak mana yang menjadi hotspot? | Total unit pick per lorong dan per level rak | Menilai konsentrasi pick per lorong dan mengevaluasi level ambil |
+| **P5** | Apakah produk kelas A berada dekat titik keluar-masuk (I/O)? | Jarak proxy ke I/O per kelas ABC: `\|x − x_IO\| + \|y − y_IO\|` | Menilai efisiensi tata letak produk saat ini |
 | **P6** | Mengapa total unit order (228.195) berbeda dengan unit picking (215.192)? | Selisih rekonsiliasi: unit order − unit picking | Memvalidasi akurasi data sebelum rekomendasi diambil |
 | **P7** | Berapa perkiraan pengurangan jarak jika produk kelas A didekatkan ke I/O? | Perubahan total jarak proxy sebelum vs sesudah simulasi tukar lokasi (A jauh ↔ C dekat) | Memutuskan kelayakan uji coba relokasi (pilot slotting) |
+
+### Definisi yang Dipakai
+- **Unit analisis produk:** Reference (model). Size belum dipakai karena formatnya berbeda antara data order dan picking; ditinjau lagi pada Fase 2.
+- **Frekuensi pick:** jumlah baris order per Reference. **Volume:** jumlah unit. Aturan untuk baris duplikat diputuskan pada Fase 2.
+- **Batas ABC:** 80/15/5, batas yang umum dipakai. Pada Fase 2 dibandingkan dengan klasifikasi ABC di `Product.csv` (menurut audit publik sudah tersedia). Artikel dataset memakai 20/30/50 untuk skenario Class-Based.
 
 ---
 
 ## 4. Ringkasan Data
 - **Dataset:** *Order Picking Dataset — Footwear Warehouse* (gudang produsen sepatu boot di Kanada)
-- **Sumber & Lisensi:** Mendeley Data — Furlan de Assis (2024), DOI `10.17632/pf2w725pw3.1` (CC BY 4.0)
+- **Sumber & Lisensi:** [Mendeley Data](https://data.mendeley.com/datasets/pf2w725pw3/1) — Furlan de Assis (2024), DOI `10.17632/pf2w725pw3.1` (CC BY 4.0)
 - **Cakupan Waktu:** Januari – Oktober 2023 (±9,5 bulan)
 - **Tabel Utama** *(angka awal dari audit publik, akan diverifikasi ulang pada Fase 2)*:
   - `Customer_Order.csv` — 122.370 baris; 32.634 order; 228.195 unit
@@ -64,6 +70,7 @@ Alur operasional utama yang dianalisis:
 - Tidak memuat durasi picking maupun error rate.
 - File skenario *Random, Class-Based, Dedicated,* dan *Hybrid* merupakan simulasi penempatan, bukan stok riil.
 - Data telah dianonimkan dan sebagian diacak, serta data wave disusun dari data order — diperlakukan sebagai data realistis dari WMS, bukan rekaman operasional persis.
+- Jarak hanya estimasi grid (mengabaikan rak dan rute nyata), dan koordinat titik I/O adalah asumsi yang ditentukan dari layout.
 
 ---
 
@@ -76,7 +83,7 @@ Alur operasional utama yang dianalisis:
 ---
 
 ## 7. Istilah Inti (Glosarium Singkat)
-- **SKU:** Kode unik untuk setiap jenis dan varian produk.
+- **SKU:** Kode unik untuk setiap jenis dan varian produk. Di project ini, analisis dilakukan pada level Reference (model produk).
 - **Picking:** Proses pengambilan barang dari rak sesuai pesanan.
 - **Wave:** Kelompok beberapa pesanan yang dijadwalkan untuk diambil bersama.
 - **Slotting:** Pengaturan penempatan produk di lokasi rak agar pengambilan efisien.
